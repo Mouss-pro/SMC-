@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DARKPOOL — Lecture Smart Money</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0C10;
+    --surface:#12151B;
+    --surface-2:#171B22;
+    --line:#232830;
+    --text:#E8EAED;
+    --text-dim:#8B92A0;
+    --text-faint:#4D5360;
+    --teal:#4FD1C5;
+    --amber:#E8A33D;
+    --violet:#A78BFA;
+    --green:#5FD992;
+    --red:#E8636B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+  body{padding-bottom:60px;}
+
+  .spectrum-bar{height:3px;width:100%;background:linear-gradient(90deg,var(--teal) 0%,var(--teal) 33%,var(--violet) 33%,var(--violet) 66%,var(--amber) 66%,var(--amber) 100%);}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 0;}
+
+  header{margin-bottom:28px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;}
+  h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:34px;letter-spacing:-.02em;line-height:1;}
+  .sub{color:var(--text-dim);font-size:14px;margin-top:8px;max-width:46ch;line-height:1.5;}
+  .legend{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:7px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);}
+  .swatch{width:16px;height:11px;border-radius:2px;}
+  .swatch.trap{border:1.5px dashed var(--amber);background:rgba(232,163,61,.14);}
+  .swatch.buy{border:1.5px solid var(--green);background:rgba(95,217,146,.14);}
+  .swatch.sell{border:1.5px solid var(--red);background:rgba(232,99,107,.14);}
+
+  /* WORKFLOW STEPS */
+  .steps{display:flex;flex-direction:column;gap:16px;margin-bottom:24px;}
+  .step{display:flex;gap:14px;align-items:flex-start;}
+  .step-num{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;
+    width:28px;height:28px;border-radius:50%;border:1.5px solid var(--teal);
+    color:var(--teal);display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .step-body{}
+  .step-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;margin-bottom:3px;}
+  .step-desc{font-size:12.5px;color:var(--text-dim);line-height:1.5;}
+
+  /* IMAGE DROP */
+  .dropzone{
+    border:1.5px dashed var(--line);border-radius:10px;background:var(--surface);
+    padding:32px 20px;text-align:center;cursor:pointer;
+    transition:border-color .15s,background .15s;margin-bottom:12px;
+  }
+  .dropzone:hover,.dropzone.dragover{border-color:var(--teal);background:var(--surface-2);}
+  .dropzone-icon{font-family:'IBM Plex Mono',monospace;font-size:20px;color:var(--teal);margin-bottom:8px;}
+  .dropzone-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;}
+  .dropzone-sub{color:var(--text-faint);font-size:12px;margin-top:5px;font-family:'IBM Plex Mono',monospace;}
+  input[type="file"]{display:none;}
+
+  /* IMAGE STAGE */
+  .stage{display:none;margin-bottom:20px;}
+  .stage.active{display:block;}
+  .image-frame{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;line-height:0;}
+  .image-frame img{display:block;width:100%;height:auto;}
+  #bandsLayer{position:absolute;inset:0;pointer-events:none;}
+
+  /* BANDS */
+  .band{position:absolute;left:0;right:0;border-top:1.5px solid;border-bottom:1.5px solid;opacity:.9;transition:opacity .15s;}
+  .band.trap{border-color:var(--amber);border-top-style:dashed;border-bottom-style:dashed;background:rgba(232,163,61,.16);}
+  .band.reversal{border-color:var(--violet);border-style:solid;background:rgba(167,139,250,.14);}
+  .band.reversal.buy{border-color:var(--green);background:rgba(95,217,146,.14);}
+  .band.reversal.sell{border-color:var(--red);background:rgba(232,99,107,.14);}
+  .band.dim{opacity:.18;}
+  .band-tag{
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.03em;
+    padding:2px 6px;border-radius:3px;white-space:nowrap;
+    background:rgba(10,12,16,.92);border:1px solid currentColor;
+  }
+  .band.trap .band-tag{color:var(--amber);}
+  .band.reversal.buy .band-tag{color:var(--green);}
+  .band.reversal.sell .band-tag{color:var(--red);}
+  .band.reversal .band-tag{color:var(--violet);}
+
+  /* PROMPT BOX */
+  .prompt-section{margin-bottom:20px;}
+  .section-label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-faint);margin-bottom:8px;}
+  .prompt-box{
+    width:100%;background:var(--surface-2);color:var(--text-dim);
+    border:1px solid var(--line);border-radius:8px;padding:12px;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;line-height:1.5;
+    resize:none;min-height:80px;
+  }
+  .prompt-box:focus{outline:none;border-color:var(--teal);}
+
+  /* JSON INPUT */
+  .json-section{margin-bottom:16px;}
+  .json-input{
+    width:100%;background:var(--surface);color:var(--text);
+    border:1px solid var(--line);border-radius:8px;padding:13px;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.5;
+    resize:vertical;min-height:130px;
+  }
+  .json-input:focus{outline:none;border-color:var(--teal);}
+
+  /* BUTTONS */
+  button{
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13.5px;
+    border-radius:7px;border:none;padding:12px 18px;cursor:pointer;
+    transition:opacity .15s,transform .1s;
+  }
+  button:active{transform:scale(.98);}
+  .btn-primary{background:var(--teal);color:#06201D;width:100%;}
+  .btn-primary:hover{opacity:.88;}
+  .btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--line);width:100%;}
+  .btn-ghost:hover{color:var(--text);border-color:var(--text-dim);}
+  .btn-ghost.copied{color:var(--green);border-color:var(--green);}
+  .btn-row{display:flex;gap:10px;margin-bottom:10px;}
+  .btn-row button{flex:1;}
+
+  /* ERROR */
+  .error-box{display:none;margin-top:12px;border:1px solid var(--red);background:rgba(232,99,107,.08);border-radius:8px;padding:12px 14px;font-size:12.5px;color:#F2A8AC;font-family:'IBM Plex Mono',monospace;}
+  .error-box.active{display:block;}
+
+  /* DIVIDER */
+  .divider{border:none;border-top:1px solid var(--line);margin:24px 0;}
+
+  /* RESULTS */
+  .results{display:none;flex-direction:column;gap:16px;}
+  .results.active{display:flex;}
+
+  .market-badge{
+    display:flex;align-items:center;gap:8px;padding:10px 14px;
+    border:1px solid var(--line);background:var(--surface);border-radius:8px;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;
+  }
+  .market-badge-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);flex-shrink:0;}
+  .market-badge.synthetic .market-badge-dot{background:var(--violet);}
+  .market-badge-type{color:var(--text);font-weight:600;}
+  .market-badge.synthetic .market-badge-type{color:var(--violet);}
+  .market-badge-sep{color:var(--text-faint);}
+  .market-badge-instrument{color:var(--text-dim);}
+
+  .readout{
+    border:1px solid var(--line);background:var(--surface);border-radius:10px;
+    padding:16px 18px;display:grid;grid-template-columns:1fr;gap:12px;
+  }
+  @media(min-width:520px){.readout{grid-template-columns:repeat(3,1fr);}}
+  .readout-cell .label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);margin-bottom:4px;}
+  .readout-cell .value{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;}
+  .readout-cell .value.mono{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:13px;color:var(--text-dim);}
+
+  .sec-title{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .sec-title .dot{width:7px;height:7px;border-radius:50%;}
+
+  .card-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+  @media(min-width:580px){.card-grid.two{grid-template-columns:1fr 1fr;}}
+
+  .zone-card{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:14px 15px;border-left:3px solid var(--line);transition:background .15s;}
+  .zone-card.trap{border-left-color:var(--amber);}
+  .zone-card:hover{background:var(--surface-2);}
+  .zone-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;}
+  .zone-label{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;}
+  .zone-type{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;}
+  .zone-row{font-size:12.5px;line-height:1.5;margin-top:6px;}
+  .zone-row .who{color:var(--text-faint);font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:2px;}
+  .zone-row.sm .who{color:var(--amber);}
+  .zone-row.scenario{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--text-dim);}
+
+  .confluence-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}
+  .tag{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 7px;border-radius:4px;}
+  .strength-bars{display:flex;gap:3px;}
+  .strength-bars span{width:14px;height:4px;border-radius:2px;background:var(--line);}
+  .strength-row{display:flex;align-items:center;gap:8px;}
+  .dir-label{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;}
+
+  .spike-alert{
+    display:flex;align-items:flex-start;gap:12px;padding:13px 15px;
+    border:1.5px solid var(--red);background:rgba(232,99,107,.08);border-radius:9px;
+    animation:spike-pulse 2s ease-in-out infinite;
+  }
+  @keyframes spike-pulse{0%,100%{border-color:var(--red);}50%{border-color:rgba(232,99,107,.3);}}
+  .spike-icon{font-size:18px;flex-shrink:0;line-height:1.3;}
+  .spike-direction{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13.5px;color:var(--red);margin-bottom:4px;}
+  .spike-note{font-size:12px;color:#F2A8AC;line-height:1.5;font-family:'IBM Plex Mono',monospace;}
+
+  .exit-ladder{border:1px solid var(--line);background:var(--surface);border-radius:10px;overflow:hidden;}
+  .exit-row{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);align-items:flex-start;}
+  .exit-row:last-child{border-bottom:none;}
+  .tp-label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--green);width:64px;flex-shrink:0;padding-top:1px;}
+  .exit-row.early .tp-label{color:var(--text-faint);}
+  .tp-level{font-family:'IBM Plex Mono',monospace;font-size:13.5px;font-weight:500;margin-bottom:2px;}
+  .tp-reason{font-size:12px;color:var(--text-dim);line-height:1.45;}
+
+  .reading-block{border:1px solid var(--line);border-left:3px solid var(--teal);background:var(--surface);border-radius:9px;padding:15px 16px;font-size:13.5px;line-height:1.6;}
+  .invalidation-block{border:1px solid rgba(232,99,107,.35);background:rgba(232,99,107,.06);border-radius:9px;padding:13px 16px;font-size:12.5px;line-height:1.5;color:#F2A8AC;font-family:'IBM Plex Mono',monospace;}
+  .invalidation-block b{color:#F7C1C4;}
+
+  .reset-btn{margin-top:10px;width:100%;}
+
+  footer{max-width:760px;margin:36px auto 0;padding:0 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);line-height:1.6;}
+</style>
+</head>
+<body>
+
+<div class="spectrum-bar"></div>
+
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Terminal d'analyse — Smart Money Concepts</div>
+    <h1>DARKPOOL</h1>
+    <p class="sub">Envoie le prompt + ta capture à Claude, colle le JSON ici — la machine lit et visualise.</p>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch trap"></span> Piège liquidité</div>
+      <div class="legend-item"><span class="swatch buy"></span> Zone BUY</div>
+      <div class="legend-item"><span class="swatch sell"></span> Zone SELL</div>
+    </div>
+  </header>
+
+  <!-- ÉTAPE 1 — Image -->
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Charge ta capture de graphique</div>
+        <div class="step-desc">L'image sert de fond — les zones SMC s'y superposent après analyse.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dropzone" id="dropzone">
+    <div class="dropzone-icon">⌁</div>
+    <div class="dropzone-title">Dépose ta capture ici</div>
+    <div class="dropzone-sub">ou clique — PNG, JPG</div>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="image-frame" id="imageFrame">
+      <img id="preview" alt="Capture du graphique">
+      <div id="bandsLayer"></div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ÉTAPE 2 — Prompt -->
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Copie le prompt et envoie-le à Claude avec ta capture</div>
+        <div class="step-desc">Ouvre une conversation Claude, colle le prompt, attache l'image et envoie.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prompt-section">
+    <div class="section-label">Prompt d'analyse SMC</div>
+    <textarea class="prompt-box" id="promptDisplay" readonly rows="4"></textarea>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn-ghost" id="copyBtn">Copier le prompt</button>
+      <button class="btn-ghost" id="selectBtn">Tout sélectionner</button>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ÉTAPE 3 — JSON -->
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Colle le JSON renvoyé par Claude</div>
+        <div class="step-desc">Copie la réponse JSON complète de Claude et colle-la ci-dessous.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="json-section">
+    <div class="section-label">JSON de la réponse Claude</div>
+    <textarea class="json-input" id="jsonInput" placeholder='{ "marketType": "...", "instrument": "...", ... }'></textarea>
+  </div>
+
+  <button class="btn-primary" id="renderBtn">Visualiser l'analyse sur le graphique</button>
+  <div class="error-box" id="errorBox"></div>
+
+  <hr class="divider" id="resultsDivider" style="display:none;">
+
+  <!-- RÉSULTATS -->
+  <div class="results" id="results"></div>
+
+  <button class="btn-ghost reset-btn" id="resetBtn" style="display:none;">Nouvelle analyse</button>
+
+</div>
+
+<footer>
+  Outil d'analyse technique SMC/ICT — lecture probabiliste générée par IA. Pas un conseil financier. Vérifie toujours la structure toi-même avant d'agir.
+</footer>
+
+<script>
+const SYSTEM_PROMPT = `Tu es un analyste Smart Money. Tu lis des captures de graphiques selon la méthodologie Smart Money Concepts (SMC/ICT) : BOS, CHoCH, Order Blocks, Breaker Blocks, Mitigation Blocks, FVG, Liquidity Pools, EQH/EQL, Premium/Discount, Inducement, Stop Hunt.
+
+Tu sais aussi lire les INDICES SYNTHÉTIQUES (Deriv et équivalents) : Volatility Index (10/25/50/75/100), Boom 300/500/1000, Crash 300/500/1000, Step Index, Jump Index, Range Break. Ce sont des flux générés algorithmiquement — adapte ton discours en conséquence.
+
+Analyse l'image envoyée et réponds UNIQUEMENT avec un objet JSON valide, sans aucun texte avant ou après, sans balises markdown :
+
+{
+  "marketType": "Marché réel | Indice synthétique",
+  "instrument": "nom détecté ou Non identifié",
+  "structure": {
+    "trend": "Haussière | Baissière | Range",
+    "lastShift": "courte description du dernier BOS ou CHoCH",
+    "premiumDiscount": "position du prix dans le range en une phrase"
+  },
+  "priceRange": {
+    "high": nombre (prix le plus haut visible sur le graphique),
+    "low": nombre (prix le plus bas visible sur le graphique)
+  },
+  "trapZones": [
+    {
+      "label": "niveau + nom court",
+      "type": "Liquidity Pool | Order Block | FVG | Breaker Block | Mitigation Block",
+      "price": nombre (prix exact de la zone),
+      "retailView": "ce que le retail croit voir",
+      "smartMoneyView": "ce qui se joue réellement",
+      "scenario": "le piège probable"
+    }
+  ],
+  "reversalZones": [
+    {
+      "label": "niveau + nom court",
+      "price": nombre (prix exact de la zone),
+      "confluences": ["confluence 1", "confluence 2", "confluence 3"],
+      "direction": "Haussier | Baissier",
+      "strength": "Faible | Moyenne | Forte"
+    }
+  ],
+  "spikeAlert": {
+    "present": true ou false,
+    "direction": "Spike haussier (Boom) | Spike baissier (Crash) | null",
+    "note": "conseil de protection ou null"
+  },
+  "exitPoints": {
+    "tp1": { "level": "niveau", "reason": "raison structurelle" },
+    "tp2": { "level": "niveau", "reason": "raison structurelle" },
+    "tpFinal": { "level": "niveau", "reason": "raison structurelle" },
+    "earlyExitSignal": "signe d'essoufflement à surveiller"
+  },
+  "smartMoneyReading": "2-3 phrases directes sur le narratif probable",
+  "invalidation": "niveau qui invalide cette lecture"
+}
+
+Règles : max 2 trapZones, max 2 reversalZones. Chaque texte = 12 mots max. Pour indice synthétique : précise le caractère algorithmique. Boom/Crash : spikeAlert.present = true. priceRange.high = prix le plus haut visible sur le graphique, priceRange.low = prix le plus bas visible. Les champs "price" dans trapZones et reversalZones doivent être des nombres correspondant au prix réel de la zone. Commence par { et finis par }. Aucun texte hors JSON.`;
+
+// DOM
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const stage = document.getElementById('stage');
+const preview = document.getElementById('preview');
+const bandsLayer = document.getElementById('bandsLayer');
+const promptDisplay = document.getElementById('promptDisplay');
+const copyBtn = document.getElementById('copyBtn');
+const selectBtn = document.getElementById('selectBtn');
+const jsonInput = document.getElementById('jsonInput');
+const renderBtn = document.getElementById('renderBtn');
+const errorBox = document.getElementById('errorBox');
+const resultsEl = document.getElementById('results');
+const resetBtn = document.getElementById('resetBtn');
+const resultsDivider = document.getElementById('resultsDivider');
+
+// Pré-remplir le prompt
+promptDisplay.value = SYSTEM_PROMPT;
+
+// Image
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('dragover'); if(e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => { if(e.target.files[0]) loadImage(e.target.files[0]); });
+
+function loadImage(file){
+  if(!file.type.startsWith('image/')){ showError('Fichier non valide — PNG ou JPG uniquement.'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    preview.src = ev.target.result;
+    stage.classList.add('active');
+    bandsLayer.innerHTML = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+// Copie du prompt
+copyBtn.addEventListener('click', () => {
+  promptDisplay.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch(e){}
+  if(!ok && navigator.clipboard){
+    navigator.clipboard.writeText(SYSTEM_PROMPT).then(() => flash(copyBtn)).catch(() => fallbackSelect());
+    return;
+  }
+  if(ok) flash(copyBtn); else fallbackSelect();
+});
+
+selectBtn.addEventListener('click', () => {
+  promptDisplay.focus();
+  promptDisplay.setSelectionRange(0, SYSTEM_PROMPT.length);
+});
+
+function flash(btn){
+  const orig = btn.textContent;
+  btn.textContent = 'Copié ✓';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1800);
+}
+function fallbackSelect(){
+  promptDisplay.focus();
+  promptDisplay.setSelectionRange(0, SYSTEM_PROMPT.length);
+  showError('Copie auto bloquée — texte sélectionné, utilise le menu de ton téléphone.');
+}
+
+// Render
+renderBtn.addEventListener('click', () => {
+  hideError();
+  let raw = jsonInput.value.trim();
+  if(!raw){ showError('Colle d\'abord le JSON renvoyé par Claude.'); return; }
+  raw = raw.replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+  const s = raw.indexOf('{'), e = raw.lastIndexOf('}');
+  if(s===-1||e===-1){ showError('Aucun JSON valide détecté.'); return; }
+  raw = raw.substring(s, e+1);
+  let r;
+  try { r = JSON.parse(raw); } catch(err){ showError('JSON invalide : ' + err.message); return; }
+  if(r.error){ showError('Lecture impossible : ' + r.error); return; }
+  renderResults(r);
+});
+
+// Reset
+resetBtn.addEventListener('click', () => {
+  jsonInput.value = '';
+  resultsEl.innerHTML = '';
+  resultsEl.classList.remove('active');
+  bandsLayer.innerHTML = '';
+  resultsDivider.style.display = 'none';
+  resetBtn.style.display = 'none';
+  hideError();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+function showError(msg){ errorBox.textContent = msg; errorBox.classList.add('active'); }
+function hideError(){ errorBox.classList.remove('active'); errorBox.textContent = ''; }
+
+function priceToPercent(price, high, low){
+  if(high === low) return 50;
+  // 0% = haut de l'image (high), 100% = bas (low)
+  return ((high - price) / (high - low)) * 100;
+}
+
+function clampedTop(pct, h){
+  let t = pct - h/2;
+  if(t < 0) t = 0;
+  if(t + h > 100) t = 100 - h;
+  return t;
+}
+
+function renderResults(r){
+  bandsLayer.innerHTML = '';
+
+  const high = r.priceRange?.high;
+  const low  = r.priceRange?.low;
+  const hasPriceRange = typeof high === 'number' && typeof low === 'number' && high !== low;
+
+  function getTop(zone, defaultPct){
+    if(hasPriceRange && typeof zone.price === 'number'){
+      return priceToPercent(zone.price, high, low);
+    }
+    // fallback sur position si présent
+    return zone.position ?? defaultPct;
+  }
+
+  // Bandes piège — ambre
+  (r.trapZones || []).forEach((z) => {
+    const th = 4.5;
+    const pct = getTop(z, 50);
+    const top = clampedTop(pct, th);
+    const b = document.createElement('div');
+    b.className = 'band trap';
+    b.style.top = top + '%';
+    b.style.height = th + '%';
+    b.innerHTML = `<span class="band-tag">PIÈGE · ${esc(z.label||'')}</span>`;
+    bandsLayer.appendChild(b);
+  });
+
+  // Bandes retournement — vert BUY / rouge SELL
+  (r.reversalZones || []).forEach((z) => {
+    const th = 4;
+    const pct = getTop(z, 50);
+    const top = clampedTop(pct, th);
+    const isBuy  = (z.direction||'').toLowerCase().includes('haussier');
+    const isSell = (z.direction||'').toLowerCase().includes('baissier');
+    const b = document.createElement('div');
+    b.className = 'band reversal' + (isBuy ? ' buy' : isSell ? ' sell' : '');
+    b.style.top = top + '%';
+    b.style.height = th + '%';
+    const lbl = isBuy ? '▲ BUY' : isSell ? '▼ SELL' : '↕';
+    b.innerHTML = `<span class="band-tag">${lbl} · ${esc(z.label||'')}</span>`;
+    bandsLayer.appendChild(b);
+  });
+
+  // Hover sync
+  setTimeout(() => {
+    document.querySelectorAll('.zone-card').forEach(card => {
+      card.addEventListener('mouseenter', () => {
+        const isTrap = card.classList.contains('trap');
+        document.querySelectorAll('.band').forEach(b => {
+          const match = isTrap ? b.classList.contains('trap') : !b.classList.contains('trap');
+          if(!match) b.classList.add('dim');
+        });
+      });
+      card.addEventListener('mouseleave', () => {
+        document.querySelectorAll('.band').forEach(b => b.classList.remove('dim'));
+      });
+    });
+  }, 100);
+
+  let html = '';
+
+  // Badge type de marché
+  const isSynth = (r.marketType||'').toLowerCase().includes('synth');
+  html += `<div class="market-badge ${isSynth?'synthetic':''}">
+    <span class="market-badge-dot"></span>
+    <span class="market-badge-type">${esc(r.marketType||'—')}</span>
+    <span class="market-badge-sep">·</span>
+    <span class="market-badge-instrument">${esc(r.instrument||'—')}</span>
+  </div>`;
+
+  // Readout structure
+  html += `<div class="readout">
+    <div class="readout-cell"><div class="label">Structure</div><div class="value">${esc(r.structure?.trend||'—')}</div></div>
+    <div class="readout-cell"><div class="label">Dernier shift</div><div class="value mono">${esc(r.structure?.lastShift||'—')}</div></div>
+    <div class="readout-cell"><div class="label">Premium / Discount</div><div class="value mono">${esc(r.structure?.premiumDiscount||'—')}</div></div>
+  </div>`;
+
+  // Spike alert
+  if(r.spikeAlert?.present){
+    html += `<div class="spike-alert">
+      <span class="spike-icon">⚡</span>
+      <div>
+        <div class="spike-direction">${esc(r.spikeAlert.direction||'Risque de spike')}</div>
+        <div class="spike-note">${esc(r.spikeAlert.note||'')}</div>
+      </div>
+    </div>`;
+  }
+
+  // Zones de piège
+  if((r.trapZones||[]).length){
+    html += `<div><div class="sec-title" style="color:var(--amber)"><span class="dot" style="background:var(--amber)"></span>Zones de piège</div>
+    <div class="card-grid">`;
+    r.trapZones.forEach(z => {
+      html += `<div class="zone-card trap">
+        <div class="zone-head"><div class="zone-label">${esc(z.label||'')}</div><div class="zone-type">${esc(z.type||'')}</div></div>
+        <div class="zone-row"><span class="who">Vue retail</span>${esc(z.retailView||'')}</div>
+        <div class="zone-row sm"><span class="who">Réalité</span>${esc(z.smartMoneyView||'')}</div>
+        <div class="zone-row scenario">${esc(z.scenario||'')}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  // Zones de retournement
+  if((r.reversalZones||[]).length){
+    html += `<div><div class="sec-title"><span class="dot" style="background:var(--green)"></span>Zones de retournement</div>
+    <div class="card-grid two">`;
+    r.reversalZones.forEach(z => {
+      const isBuy = (z.direction||'').toLowerCase().includes('haussier');
+      const isSell = (z.direction||'').toLowerCase().includes('baissier');
+      const col = isBuy ? 'var(--green)' : isSell ? 'var(--red)' : 'var(--violet)';
+      const lbl = isBuy ? '▲ BUY' : isSell ? '▼ SELL' : z.direction||'';
+      const n = {Faible:1,Moyenne:2,Forte:3}[z.strength]||1;
+      const bars = [1,2,3].map(i => `<span style="${i<=n?'background:'+col:''}"></span>`).join('');
+      html += `<div class="zone-card" style="border-left:3px solid ${col}">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div class="zone-label">${esc(z.label||'')}</div>
+          <span class="dir-label" style="color:${col}">${lbl}</span>
+        </div>
+        <div class="confluence-tags">${(z.confluences||[]).map(c=>`<span class="tag" style="color:${col};border:1px solid ${col}33;background:${col}11">${esc(c)}</span>`).join('')}</div>
+        <div class="strength-row"><div class="strength-bars">${bars}</div><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim)">${esc(z.strength||'')}</span></div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  // Points de sortie
+  if(r.exitPoints){
+    html += `<div><div class="sec-title" style="color:var(--green)"><span class="dot" style="background:var(--green)"></span>Points de sortie</div>
+    <div class="exit-ladder">
+      ${exitRow('TP1', r.exitPoints.tp1)}
+      ${exitRow('TP2', r.exitPoints.tp2)}
+      ${exitRow('TP FINAL', r.exitPoints.tpFinal)}
+      <div class="exit-row early"><div class="tp-label">SORTIE</div><div><div class="tp-reason">${esc(r.exitPoints.earlyExitSignal||'')}</div></div></div>
+    </div></div>`;
+  }
+
+  // Lecture SMC
+  if(r.smartMoneyReading){
+    html += `<div><div class="sec-title" style="color:var(--teal)"><span class="dot" style="background:var(--teal)"></span>Lecture Smart Money</div>
+    <div class="reading-block">${esc(r.smartMoneyReading)}</div></div>`;
+  }
+
+  // Invalidation
+  if(r.invalidation){
+    html += `<div class="invalidation-block"><b>Invalidation —</b> ${esc(r.invalidation)}</div>`;
+  }
+
+  resultsEl.innerHTML = html;
+  resultsEl.classList.add('active');
+  resultsDivider.style.display = 'block';
+  resetBtn.style.display = 'block';
+  resultsEl.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function exitRow(label, data){
+  if(!data) return '';
+  return `<div class="exit-row">
+    <div class="tp-label">${label}</div>
+    <div><div class="tp-level">${esc(data.level||'')}</div><div class="tp-reason">${esc(data.reason||'')}</div></div>
+  </div>`;
+}
+
+function esc(s){
+  if(typeof s !== 'string') return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
